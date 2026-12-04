@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>NOS Scale Generator</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: "Segoe UI", Arial, sans-serif;
+            color: #172033;
+            background: #f3f6fb;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        main {
+            width: min(1120px, calc(100vw - 32px));
+            margin: 24px auto;
+        }
+
+        header,
+        .panel {
+            border: 1px solid #e0e6ef;
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 4px 16px rgba(23, 32, 51, 0.06);
+        }
+
+        header {
+            padding: 24px;
+            margin-bottom: 16px;
+        }
+
+        h1,
+        h2,
+        p {
+            margin-top: 0;
+        }
+
+        h1 {
+            margin-bottom: 6px;
+            font-size: clamp(24px, 4vw, 34px);
+        }
+
+        header p,
+        .hint {
+            margin-bottom: 0;
+            color: #586579;
+        }
+
+        .panel {
+            padding: 22px;
+            margin-bottom: 16px;
+        }
+
+        form {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: end;
+            gap: 14px;
+        }
+
+        .field {
+            display: grid;
+            gap: 7px;
+        }
+
+        label {
+            font-weight: 600;
+        }
+
+        select,
+        button,
+        .download {
+            min-height: 44px;
+            border: 1px solid #c8d1df;
+            border-radius: 7px;
+            padding: 10px 14px;
+            font: inherit;
+        }
+
+        select {
+            min-width: 180px;
+            background: #fff;
+            color: inherit;
+        }
+
+        button,
+        .download {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #2463eb;
+            border-color: #2463eb;
+            color: #fff;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        button:hover:not(:disabled),
+        .download:hover {
+            background: #1d4ed8;
+        }
+
+        button:disabled {
+            cursor: wait;
+            opacity: 0.6;
+        }
+
+        #progress-area {
+            margin-top: 18px;
+        }
+
+        #status {
+            margin-bottom: 8px;
+            color: #586579;
+        }
+
+        progress {
+            width: 100%;
+            height: 18px;
+            accent-color: #2463eb;
+        }
+
+        #error {
+            margin: 12px 0 0;
+            color: #a32020;
+            white-space: pre-wrap;
+        }
+
+        #results[hidden],
+        #progress-area[hidden],
+        .tab-panel[hidden] {
+            display: none;
+        }
+
+        .downloads,
+        .tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .downloads {
+            margin-bottom: 18px;
+        }
+
+        .download {
+            min-height: 40px;
+        }
+
+        .tabs {
+            border-bottom: 1px solid #dce3ed;
+            margin-bottom: 16px;
+        }
+
+        .tab-button {
+            min-height: 40px;
+            border-radius: 7px 7px 0 0;
+            border-bottom: 0;
+            background: #f3f6fb;
+            color: #172033;
+        }
+
+        .tab-button.active {
+            background: #2463eb;
+            color: #fff;
+        }
+
+        #output {
+            max-height: 65vh;
+            overflow: auto;
+            margin: 0;
+            padding: 16px;
+            border: 1px solid #e0e6ef;
+            border-radius: 8px;
+            background: #f8fafc;
+            font: 13px/1.5 Consolas, "Courier New", monospace;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        #pitch-clock-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+            gap: 14px;
+        }
+
+        .clock-card {
+            min-width: 0;
+            padding: 14px;
+            border: 1px solid #e0e6ef;
+            border-radius: 9px;
+            background: #fff;
+        }
+
+        .clock-card h3 {
+            margin: 0 0 10px;
+            font-size: 15px;
+        }
+
+        .clock-card img {
+            display: block;
+            width: 100%;
+            max-width: 256px;
+            height: auto;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 600px) {
+            main {
+                width: 100%;
+                margin: 0;
+            }
+
+            header,
+            .panel {
+                border-radius: 0;
+                padding: 18px;
+            }
+
+            form,
+            .field,
+            select,
+            #generate-button {
+                width: 100%;
+            }
+
+            .downloads .download {
+                flex: 1 1 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <h1>NOS Scale Generator</h1>
+        <p>Generate NOS scales and view a Pitch Clock for every output line.</p>
+    </header>
+
+    <section class="panel" aria-labelledby="input-heading">
+        <h2 id="input-heading">Generation settings</h2>
+        <form id="generation-form">
+            <div class="field">
+                <label for="noi">Input NOI</label>
+                <select id="noi" name="noi">
+                    <option value="5">5</option>
+                    <option value="7">7</option>
+                    <option value="8">8</option>
+                    <option value="9">9</option>
+                    <option value="10" selected>10</option>
+                    <option value="11">11</option>
+                    <option value="13">13</option>
+                    <option value="14">14</option>
+                    <option value="15">15</option>
+                    <option value="16">16</option>
+                    <option value="18">18</option>
+                </select>
+            </div>
+            <button id="generate-button" type="submit">Generate output</button>
+        </form>
+
+        <section id="progress-area" hidden aria-live="polite">
+            <p id="status">Ready</p>
+            <progress id="progress" max="100" value="0">0%</progress>
+        </section>
+        <p id="error" role="alert"></p>
+    </section>
+
+    <section id="results" class="panel" hidden>
+        <nav class="downloads" aria-label="Download generated files">
+            <a class="download" id="text-download" download>Download text output</a>
+            <a class="download" id="clocks-download" download>Download all Pitch Clocks (.zip)</a>
+        </nav>
+
+        <div class="tabs" role="tablist" aria-label="Generation results">
+            <button class="tab-button active" id="clocks-tab" type="button" role="tab"
+                    aria-selected="true" aria-controls="clocks-panel">Pitch Clocks</button>
+            <button class="tab-button" id="output-tab" type="button" role="tab"
+                    aria-selected="false" aria-controls="output-panel">NOS output</button>
+        </div>
+
+        <section class="tab-panel" id="clocks-panel" role="tabpanel">
+            <div id="pitch-clock-gallery"></div>
+        </section>
+        <section class="tab-panel" id="output-panel" role="tabpanel">
+            <pre id="output"></pre>
+        </section>
+    </section>
+</main>
+
+<script>
+    const form = document.getElementById("generation-form");
+    const noiInput = document.getElementById("noi");
+    const generateButton = document.getElementById("generate-button");
+    const progressArea = document.getElementById("progress-area");
+    const progress = document.getElementById("progress");
+    const status = document.getElementById("status");
+    const error = document.getElementById("error");
+    const results = document.getElementById("results");
+    const clocksTab = document.getElementById("clocks-tab");
+    const outputTab = document.getElementById("output-tab");
+    const clocksPanel = document.getElementById("clocks-panel");
+    const outputPanel = document.getElementById("output-panel");
+
+    async function readJson(response) {
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.detail || response.statusText);
+        }
+        return data;
+    }
+
+    function selectTab(selectedTab, otherTab, selectedPanel, otherPanel) {
+        selectedTab.classList.add("active");
+        selectedTab.setAttribute("aria-selected", "true");
+        otherTab.classList.remove("active");
+        otherTab.setAttribute("aria-selected", "false");
+        selectedPanel.hidden = false;
+        otherPanel.hidden = true;
+    }
+
+    clocksTab.addEventListener("click", () => {
+        selectTab(clocksTab, outputTab, clocksPanel, outputPanel);
+    });
+
+    outputTab.addEventListener("click", () => {
+        selectTab(outputTab, clocksTab, outputPanel, clocksPanel);
+    });
+
+    function showPitchClocks(clocks, noi) {
+        const gallery = document.getElementById("pitch-clock-gallery");
+        gallery.replaceChildren();
+
+        const fragment = document.createDocumentFragment();
+        for (const clock of clocks) {
+            const card = document.createElement("article");
+            card.className = "clock-card";
+
+            const heading = document.createElement("h3");
+            heading.textContent = `Output line ${clock.line} - NOI ${noi}`;
+
+            const image = document.createElement("img");
+            image.src = clock.url;
+            image.alt = `Pitch Clock for output line ${clock.line}, NOI ${noi}`;
+            image.loading = "lazy";
+
+            card.append(heading, image);
+            fragment.append(card);
+        }
+        gallery.append(fragment);
+    }
+
+    function showError(reason) {
+        error.textContent = reason.message || String(reason);
+        status.textContent = "Generation failed.";
+        generateButton.disabled = false;
+        noiInput.disabled = false;
+    }
+
+    async function pollJob(jobId) {
+        const job = await readJson(
+            await fetch(`/api/jobs/${encodeURIComponent(jobId)}`)
+        );
+        progress.value = job.percent;
+        status.textContent = job.message;
+
+        if (job.status === "queued" || job.status === "running") {
+            setTimeout(() => pollJob(jobId).catch(showError), 700);
+            return;
+        }
+
+        if (job.status === "error") {
+            throw new Error(job.error || "Generation failed.");
+        }
+
+        const result = await readJson(
+            await fetch(`/api/jobs/${encodeURIComponent(jobId)}/result`)
+        );
+        document.getElementById("output").textContent = result.output;
+        document.getElementById("text-download").href = result.files.output;
+        document.getElementById("clocks-download").href = result.files.pitch_clocks_zip;
+        showPitchClocks(result.pitch_clocks, result.noi);
+        selectTab(clocksTab, outputTab, clocksPanel, outputPanel);
+        results.hidden = false;
+        status.textContent = `Generation complete. ${result.line_count} Pitch Clocks created.`;
+        generateButton.disabled = false;
+        noiInput.disabled = false;
+    }
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        error.textContent = "";
+        results.hidden = true;
+        progressArea.hidden = false;
+        progress.value = 0;
+        status.textContent = "Submitting generation request...";
+        generateButton.disabled = true;
+        noiInput.disabled = true;
+
+        try {
+            const job = await readJson(
+                await fetch("/api/jobs", {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({noi: Number(noiInput.value)})
+                })
+            );
+            await pollJob(job.job_id);
+        } catch (reason) {
+            showError(reason);
+        }
+    });
+</script>
+</body>
+</html>
